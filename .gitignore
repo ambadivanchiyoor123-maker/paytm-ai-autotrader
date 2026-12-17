@@ -1,0 +1,14 @@
+# Dependencies & Virtual Environments
+node_modules/
+.next/
+backend/venv/
+__pycache__/
+*.pyc
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+
+# OS / Editor files
+.DS_Store
