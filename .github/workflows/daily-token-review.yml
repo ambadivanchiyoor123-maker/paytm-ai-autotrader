@@ -1,0 +1,47 @@
+name: Daily 8:15 AM IST Paytm Token Reminder
+
+on:
+  schedule:
+    # 02:45 UTC = 08:15 AM IST (UTC+5:30)
+    - cron: "45 2 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  send-reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Send daily token refresh reminder
+        env:
+          REMINDER_WEBHOOK_URL: ${{ secrets.REMINDER_WEBHOOK_URL }}
+        run: |
+          python -c '
+          import json, os, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          ist = timezone(timedelta(hours=5, minutes=30))
+          now_ist = datetime.now(ist).strftime("%Y-%m-%d %H:%M IST")
+          message = f"🔔 Paytm AutoTrader Reminder ({now_ist}): Please refresh today'\''s Paytm access token and verify daily capital/loss limits."
+
+          url = os.environ.get("REMINDER_WEBHOOK_URL", "").strip()
+          if not url:
+              print("REMINDER_WEBHOOK_URL not set; dry-run message:")
+              print(message)
+              raise SystemExit(0)
+
+          req = urllib.request.Request(
+              url,
+              data=json.dumps({"text": message, "content": message}).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("Reminder sent, status:", resp.status)
+          '
